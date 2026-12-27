@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ClearRole Prototype</title>
+<meta name="claude:search" content="ClearRole is a clickable prototype that turns a pasted job description into a role card with must-have and optional skills, missing details and a draft question.">
+<style>:root{--bg:#eef2f5;--c:#fff;--t:#14263d;--m:#5b6b7f;--a:#0f766e;--w:#fff4db;--wt:#8a5200;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0d141d;--c:#17212e;--t:#e8eef5;--m:#9fb0c3;--a:#2dd4bf;--w:#3a2c0b;--wt:#ffd27a;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--t);font:14px/1.45 system-ui,sans-serif}main{max-width:380px;margin:auto;padding:14px}
+h2{margin:4px 0 10px;font-size:19px}.c{background:var(--c);border-radius:12px;padding:12px;margin:10px 0}
+textarea{box-sizing:border-box;width:100%;height:190px;background:var(--c);color:var(--t);border:1px solid var(--m);border-radius:10px;padding:10px;font:inherit}
+button{width:100%;padding:11px;margin:5px 0;border:1px solid var(--a);border-radius:10px;background:var(--a);color:var(--c);font:600 14px system-ui}button.s{background:none;color:var(--a)}
+.p{display:inline-block;border-radius:20px;padding:3px 10px;margin:3px;border:1px solid var(--a)}.w{background:var(--w);color:var(--wt)}small{color:var(--m)}mark{background:var(--w);color:var(--wt)}</style></head><body><main id="v"></main><script>
+const SAMPLE="Software Intern. We need a rockstar coder for our fast-paced team.\nStrong knowledge of C and Python is required.\nSQL preferred/required.\nReact and Git are a plus.\nYou will build features, fix bugs and write tests.\nDuration: 6 months. Apply by tonight.";
+const SK=["C","Python","Java","SQL","React","Git","HTML","CSS","JavaScript","Docker","AWS"];
+let jd=SAMPLE,R,fix={},done=false;const $=x=>document.getElementById(x),esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function parse(t){const o={must:[],nice:[],unsure:[],src:{}};for(const s of t.split(/\n|(?<=\.)\s/)){const a=/required|must|mandatory|strong/i.test(s),b=/preferred|plus|bonus|optional|nice/i.test(s);
+for(const k of SK)if(new RegExp("(^|[^A-Za-z])"+k+"($|[^A-Za-z+#])",k=="C"?"":"i").test(s)&&!o.src[k]){o.src[k]=s;o[a==b?"unsure":a?"must":"nice"].push(k)}}
+o.miss=[["Stipend",/stipend|salary|₹|ctc/i],["Work mode",/remote|hybrid|on-?site|work from/i],["Duration",/month|week|duration/i],["Deadline",/apply by|deadline|last date/i]].filter(x=>!x[1].test(t)).map(x=>x[0]);return o}
+const pills=(a,c="")=>a.map(k=>`<span class="p ${c}">${k}</span>`).join("")||"<small>None found</small>";
+const S={
+home:()=>`<h2>ClearRole</h2><p>Paste a job description to see what it really asks for.</p><textarea id="t" aria-label="Job description">${esc(jd)}</textarea><button onclick="run()">Create Role Card</button><button class="s" onclick="jd='';go('home')">Clear</button><small>Sample data. Nothing is uploaded or stored.</small>`,
+error:()=>`<h2>We couldn’t read this</h2><div class="c w">No recognisable skills or too little text. A scanned image or a half-copied posting can cause this.</div><button onclick="go('home')">Paste the text again</button><button class="s" onclick="jd=SAMPLE;go('home')">Use the sample JD</button>`,
+card:()=>`<h2>Role Card</h2>${R.miss.length?`<div class="c w"><b>Missing:</b> ${R.miss.join(", ")}</div>`:""}<div class="c"><b>Must-Have</b><br>${pills(R.must)}</div><div class="c"><b>Nice-to-Have</b><br>${pills(R.nice)}</div><div class="c"><b>Unclear – please check</b><br>${pills(R.unsure,"w")}</div><button onclick="go('verify')">Check the source text</button><button class="s" onclick="go('action')">Next steps</button><button class="s" onclick="go('home')">Back</button>`,
+verify:()=>`<h2>Verify</h2>${R.unsure.length?R.unsure.map(k=>`<div class="c"><b>${k}</b> <span class="p w">Low confidence</span><p><mark>${esc(R.src[k])}</mark></p><button onclick="set('${k}','must')">Treat as Must-Have</button><button class="s" onclick="set('${k}','nice')">Treat as Nice-to-Have</button></div>`).join(""):'<div class="c">No unclear skills left.</div>'}<div class="c">${Object.keys(R.src).map(k=>`<small>${k}:</small> ${esc(R.src[k])}`).join("<br>")}</div><button class="s" onclick="go('card')">Back to card</button>`,
+action:()=>`<h2>Next steps</h2><div class="c"><b>Question for T&amp;P / recruiter</b><p id="q">Hello, could you please confirm the following for this role: ${[...R.miss,...R.unsure.map(k=>"whether "+k+" is mandatory")].join(", ")||"the selection process"}?</p></div><button onclick="copy()">Copy question</button><div class="c"><b>Before applying</b><br>${R.must.map(k=>`<label><input type="checkbox"> I can show ${k}</label>`).join("<br>")}</div><button onclick="done=true;go('action')">${done?"✓ Marked ready to apply":"Mark ready to apply"}</button><button class="s" onclick="go('card')">Back to card</button>`};
+function go(n){$("v").innerHTML=S[n]();scrollTo(0,0)}
+function run(){jd=$("t").value;R=parse(jd);done=false;go(jd.length<40||!Object.keys(R.src).length?"error":"card")}
+function set(k,g){R.unsure=R.unsure.filter(x=>x!=k);R[g].push(k);go("verify")}
+function copy(){navigator.clipboard&&navigator.clipboard.writeText($("q").textContent).catch(()=>{});event.target.textContent="Copied (or select the text above)"}
+go("home")</script></body></html>
